@@ -1,0 +1,17 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Security Mini Tools</title><meta name="description" content="Eight small security tools that run in your browser"><link rel="stylesheet" href="style.css">
+<style>.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:0 14px}</style></head><body>
+<header><h1>Security Mini Tools</h1><p>Eight small tools for everyday security checks. They run in your browser, and nothing you type is uploaded. The one exception is the optional breach check, explained beside its button.</p>
+<nav aria-label="Tools"><a href="#password">Password</a><a href="#link">Phishing link</a><a href="#hash">Hash</a><a href="#jwt">JWT</a><a href="#headers">Headers</a><a href="#subnet">Subnet</a><a href="#ioc">Indicators</a><a href="#cvss">CVSS</a></nav></header>
+<main>
+<section id="password"><h2>Password checker</h2><label for="pw">Password</label><input id="pw" type="password" autocomplete="off"><div class="out" id="pwOut"></div>
+<button id="pwned">Check known breaches</button><p class="note">This sends only the first 5 characters of the password's SHA-1 hash to Have I Been Pwned. The password itself never leaves your browser.</p><div class="out" id="pwnOut" aria-live="polite"></div></section>
+<section id="link"><h2>Phishing link checker</h2><label for="url">Link</label><input id="url" placeholder="http://paypal.com.verify-login.example.top"><p class="note">Checks the text of the link without opening it. A link with no warning signs can still be dangerous.</p><div class="out" id="urlOut"></div></section>
+<section id="hash"><h2>Hash identifier and generator</h2><label for="h">Hash to identify</label><input id="h" class="mono"><div class="out" id="hOut"></div><label for="ht">Text to hash</label><input id="ht"><div class="out" id="htOut"></div></section>
+<section id="jwt"><h2>JWT inspector</h2><label for="j">Token</label><textarea id="j" spellcheck="false"></textarea><p class="note">Decodes the token but does not verify its signature.</p><div class="out" id="jOut"></div></section>
+<section id="headers"><h2>Security header grader</h2><label for="hd">Response headers, for example from curl -I</label><textarea id="hd" spellcheck="false"></textarea><p class="note">The score uses this project's own weights.</p><div class="out" id="hdOut"></div></section>
+<section id="subnet"><h2>Subnet calculator</h2><label for="sn">IPv4 network</label><input id="sn" placeholder="192.168.1.77/26"><div class="out" id="snOut"></div></section>
+<section id="ioc"><h2>Indicator extractor</h2><label for="io">Threat report or email text</label><textarea id="io" spellcheck="false"></textarea><p class="note">Finds addresses, links, emails, hashes and CVEs, and rewrites them so they cannot be clicked by accident.</p><div class="out" id="ioOut"></div></section>
+<section id="cvss"><h2>CVSS 3.1 calculator</h2><div class="grid" id="cv"></div><div class="out" id="cvOut" aria-live="polite"></div></section>
+</main><footer>Learning project. <a href="https://github.com/harsh-bhadriraju/security-mini-tools">Source code</a> · <a href="https://harsh-bhadriraju.github.io/">Portfolio</a></footer>
+<script src="dom.js"></script><script src="tools.js"></script><script src="app.js"></script></body></html>
