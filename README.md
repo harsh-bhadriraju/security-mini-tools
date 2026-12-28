@@ -66,7 +66,8 @@ password is never sent. This method is called k-anonymity.
 
 ## Limitations
 
-- Password strength is a rough estimate.
+- Password strength is a rough estimate. It does not know dictionary words, so it rates phrases made of common words too highly.
+- The link checker knows only a short list of brands.
 - The link checker uses simple rules, so it can miss phishing and flag safe links.
 - The JWT inspector does not verify signatures.
 - Header scores use this project's own weights.
@@ -74,6 +75,10 @@ password is never sent. This method is called k-anonymity.
 ## Tests
 
 Needs Node.js 18 or newer: `node --test`
+
+## Interview preparation
+
+A beginner-friendly explanation of the code is in [INTERVIEW_PREPARATION.md](INTERVIEW_PREPARATION.md).
 
 ## Ethical and legal notice
 

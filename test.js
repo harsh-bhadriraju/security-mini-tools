@@ -43,3 +43,19 @@ test("cvss", () => {
   for (const [v, s] of [["AV:N/AC:L/PR:N/UI:N/S:U/C:H/I:H/A:H", 9.8], ["AV:N/AC:L/PR:N/UI:N/S:C/C:H/I:H/A:H", 10], ["AV:N/AC:L/PR:N/UI:R/S:C/C:L/I:L/A:N", 6.1], ["AV:L/AC:L/PR:L/UI:N/S:U/C:H/I:H/A:H", 7.8], ["AV:N/AC:L/PR:N/UI:N/S:U/C:N/I:N/A:N", 0]])
     assert.equal(T.cvss(vec(v)).score, s, v);
 });
+
+// Regression tests for bugs found in the December 2026 audit
+test("real sites are not called impostors", () => {
+  for (const u of ["https://pineapple.com/", "https://www.appleby.edu/", "https://www.hdfcbank.com/", "https://www.icicibank.com/"])
+    assert.equal(T.checkUrl(u).score, 0, u);
+});
+test("imitated names are caught", () => {
+  for (const u of ["https://paypa1.com/", "https://micr0soft.com/", "https://paypal-login.com/", "https://paypalsecure.com/"])
+    assert.ok(T.checkUrl(u).score >= 35, u);
+});
+test("long but predictable passwords are weak", () => {
+  for (const p of ["aaaaaaaaaaaaaaaaaaaa", "abcdefghijklmnop", "qwertyuiopasdfghjkl"]) assert.equal(T.checkPassword(p).level, "Weak", p);
+});
+test("a JWT expiry that is not a number is reported", () => {
+  assert.match(T.inspectJwt(jwt({ alg: "RS256" }, { exp: "soon" })).issues[0], /not a number/);
+});

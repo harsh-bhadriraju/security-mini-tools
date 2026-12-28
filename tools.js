@@ -2,17 +2,24 @@
 
 // 1. Password strength: a rough estimate from length, variety and common patterns.
 const COMMON = ["password", "123456", "qwerty", "admin", "welcome", "letmein", "iloveyou", "india", "abc123", "monkey"];
+const ROWS = ["qwertyuiop", "asdfghjkl", "zxcvbnm"];
+// True when a character is easy to guess from the one before it: aa, ab, 21, qw.
+function predictable(a, b) {
+  if (Math.abs(a.charCodeAt(0) - b.charCodeAt(0)) <= 1) return true;
+  return ROWS.some(row => row.includes(a) && row.includes(b) && Math.abs(row.indexOf(a) - row.indexOf(b)) === 1);
+}
 function checkPassword(pw) {
   let pool = 0;
   if (/[a-z]/.test(pw)) pool += 26;
   if (/[A-Z]/.test(pw)) pool += 26;
   if (/\d/.test(pw)) pool += 10;
   if (/[^a-zA-Z\d]/.test(pw)) pool += 33;
-  let bits = pw.length * Math.log2(pool || 1);
+  const lower = [...pw.toLowerCase()], easy = lower.filter((c, i) => i && predictable(lower[i - 1], c)).length;
+  let bits = (lower.length - easy) * Math.log2(pool || 1) + easy; // easy characters add about 1 bit
   const notes = [], plain = pw.toLowerCase().replace(/[@4]/g, "a").replace(/[$5]/g, "s").replace(/0/g, "o").replace(/[1!]/g, "i").replace(/3/g, "e");
   const hit = COMMON.find(w => pw.toLowerCase().includes(w) || plain.includes(w));
   if (hit) { bits -= hit.length * Math.log2(pool); notes.push(`Contains the common pattern "${hit}"`); }
-  if (/(.)\1{2,}/.test(pw)) { bits *= 0.7; notes.push("Repeats the same character"); }
+  if (easy >= 4 && easy >= pw.length / 3) notes.push("Uses repeated characters or a sequence such as abc or qwerty");
   if (/(19|20)\d\d/.test(pw)) { bits -= 10; notes.push("Contains a year"); }
   if (pw.length < 12) notes.push("Shorter than 12 characters");
   bits = Math.max(0, Math.round(bits));
@@ -20,7 +27,10 @@ function checkPassword(pw) {
 }
 
 // 2. Phishing link checker: rules on the text of the link. It never opens the link.
-const BRANDS = ["paypal", "google", "microsoft", "apple", "amazon", "netflix", "facebook", "instagram", "whatsapp", "paytm", "phonepe", "flipkart", "hdfc", "icici"];
+const BRANDS = ["paypal", "google", "microsoft", "apple", "amazon", "netflix", "facebook", "instagram", "whatsapp", "paytm", "phonepe", "flipkart", "hdfc", "hdfcbank", "icici", "icicibank"];
+const BAIT = /^-?(login|secure|security|verify|support|account|help|update|online|kyc|pay|wallet|refund)/;
+// Undo common swaps such as paypa1 or micr0soft.
+const unswap = s => s.replace(/0/g, "o").replace(/1/g, "l").replace(/3/g, "e").replace(/5/g, "s").replace(/rn/g, "m");
 const SHORT = ["bit.ly", "tinyurl.com", "t.co", "goo.gl", "is.gd", "cutt.ly", "rb.gy"];
 const TWO_PART = ["co.in", "co.uk", "com.au", "org.in", "net.in", "gov.in", "ac.in", "org.uk"];
 function registeredDomain(host) {
@@ -38,8 +48,14 @@ function checkUrl(text) {
   if (u.username) add(35, `Text before @ hides the real site, which is ${host}`);
   if (host.includes("xn--")) add(30, "Contains special letters that can imitate normal ones");
   const main = domain.split(".")[0];
-  const brand = isIp ? null : BRANDS.find(b => host.includes(b) && main !== b);
-  if (brand) add(35, `Mentions ${brand}, but the real domain is ${domain}`);
+  if (!isIp && !BRANDS.includes(main)) {
+    const parts = host.split(/[.-]/);
+    // Whole words only, so pineapple.com does not match apple.
+    const brand = BRANDS.find(b => parts.some(p => p === b || (p.startsWith(b) && BAIT.test(p.slice(b.length)))));
+    const fake = BRANDS.find(b => parts.some(p => p !== b && unswap(p) === b));
+    if (brand) add(35, `Mentions ${brand}, but the real domain is ${domain}`);
+    else if (fake) add(50, `Imitates ${fake} with swapped characters`);
+  }
   if (SHORT.includes(domain)) add(20, "Short link that hides the destination");
   if (!isIp && host.split(".").length > 4) add(15, "Unusually many subdomains");
   if (/\.(zip|top|xyz|tk|ml|gq|cf|click|icu)$/.test(host)) add(15, "Uses a domain ending often seen in abuse");
@@ -76,7 +92,8 @@ function inspectJwt(token, now = Date.now() / 1000) {
   if (!header || !payload || typeof header !== "object" || typeof payload !== "object") throw new Error("This token could not be decoded");
   const issues = [];
   if (String(header.alg).toLowerCase() === "none") issues.push("Algorithm is none, so anyone can forge this token");
-  if (!payload.exp) issues.push("No expiry time (exp)");
+  if (payload.exp === undefined) issues.push("No expiry time (exp)");
+  else if (!Number.isFinite(payload.exp)) issues.push("The expiry time (exp) is not a number, so servers may ignore it");
   else if (payload.exp < now) issues.push("Expired on " + new Date(payload.exp * 1000).toUTCString());
   else if (payload.exp - now > 86400 * 30) issues.push("Stays valid for more than 30 days");
   if (Object.keys(payload).some(k => /pass|secret|card|ssn|aadhaar/i.test(k))) issues.push("May contain sensitive data. A JWT payload is readable by anyone");
